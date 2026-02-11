@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор карток Dobble з зображеннями</title>
+    <style>
+        :root {
+            --color-bg-primary: #f8fafc;
+            --color-bg-secondary: #ffffff;
+            --color-text-primary: #0f172a;
+            --color-text-secondary: #475569;
+            --color-primary: #2196F3;
+            --color-primary-hover: #1976D2;
+            --color-border: #e2e8f0;
+            --color-success: #10b981;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--color-bg-primary);
+            color: var(--color-text-primary);
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: var(--color-bg-secondary);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--color-primary);
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            color: var(--color-text-secondary);
+        }
+
+        .controls {
+            background: var(--color-bg-secondary);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--color-border);
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--color-text-secondary);
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .symbols-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .symbol-item {
+            background: var(--color-bg-primary);
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .symbol-preview {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .symbol-preview svg {
+            width: 60px;
+            height: 60px;
+        }
+
+        .symbol-preview img {
+            max-width: 70px;
+            max-height: 70px;
+            object-fit: contain;
+        }
+
+        .symbol-name {
+            font-size: 12px;
+            text-align: center;
+            color: var(--color-text-secondary);
+        }
+
+        .upload-btn {
+            padding: 6px 12px;
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .upload-btn:hover {
+            background: var(--color-primary-hover);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--color-primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--color-border);
+            color: var(--color-text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .info-box {
+            background: #dbeafe;
+            border-left: 4px solid var(--color-primary);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .card-wrapper {
+            background: var(--color-bg-secondary);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .card-title {
+            text-align: center;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--color-text-secondary);
+            font-size: 14px;
+        }
+
+        .dobble-card {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            background: white;
+            position: relative;
+            margin: 0 auto;
+        }
+
+        .symbol-on-card {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: translate(-50%, -50%);
+            cursor: move;
+            user-select: none;
+            transition: box-shadow 0.2s;
+        }
+
+        .symbol-on-card:hover {
+            box-shadow: 0 0 0 2px var(--color-primary);
+            border-radius: 4px;
+        }
+
+        .symbol-on-card.dragging {
+            box-shadow: 0 0 0 3px var(--color-primary);
+            opacity: 0.8;
+            z-index: 1000;
+        }
+
+        .symbol-on-card svg,
+        .symbol-on-card img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .resize-handle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: var(--color-primary);
+            border: 2px solid white;
+            border-radius: 50%;
+            bottom: -6px;
+            right: -6px;
+            cursor: nwse-resize;
+            display: none;
+            z-index: 10;
+        }
+
+        .symbol-on-card:hover .resize-handle {
+            display: block;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--color-bg-secondary);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--color-primary);
+        }
+
+        .stat-label {
+            color: var(--color-text-secondary);
+            margin-top: 8px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .print-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 15px 30px;
+            background: var(--color-success);
+            color: white;
+            border-radius: 50px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        @media print {
+            .controls, .stats, header, .print-btn {
+                display: none;
+            }
+            .cards-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎲 Генератор карток Dobble з зображеннями</h1>
+            <p class="subtitle">Шкільне соціальне підприємництво - Навчальні настільні ігри</p>
+        </header>
+
+        <div class="controls">
+            <div style="background: var(--color-bg-primary); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 10px; font-weight: 500;">🎨 Налаштування карток:</label>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div>
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px;">Колір рамки:</label>
+                        <input type="color" id="borderColor" value="#9333ea" style="width: 100%; height: 40px; border: 2px solid var(--color-border); border-radius: 6px; cursor: pointer;">
+                    </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px;">Товщина рамки (px):</label>
+                        <input type="number" id="borderWidth" value="5" min="1" max="10" style="width: 100%; padding: 8px; border: 2px solid var(--color-border); border-radius: 6px; font-size: 16px;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="switchTab('default')">Набори символів</button>
+                <button class="tab-btn" onclick="switchTab('custom')">Завантажити свої</button>
+            </div>
+
+            <div id="defaultTab" class="tab-content active">
+                <div style="background: var(--color-bg-primary); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 10px; font-weight: 500;">🎯 Виберіть тематичні набори (можна обрати кілька):</label>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 15px;">
+                        <label style="padding: 12px; background: #63B3ED; color: white; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.2s;">
+                            <input type="checkbox" id="set-lab" checked onchange="toggleSymbolSet('lab')" style="width: 18px; height: 18px; cursor: pointer;">
+                            <span>🔬 Лабораторне обладнання</span>
+                        </label>
+                        <label style="padding: 12px; background: #F6E05E; color: #2D3748; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.2s;">
+                            <input type="checkbox" id="set-particles" onchange="toggleSymbolSet('particles')" style="width: 18px; height: 18px; cursor: pointer;">
+                            <span>⚛️ Атоми й частинки</span>
+                        </label>
+                        <label style="padding: 12px; background: #68D391; color: white; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.2s;">
+                            <input type="checkbox" id="set-states" onchange="toggleSymbolSet('states')" style="width: 18px; height: 18px; cursor: pointer;">
+                            <span>💧 Речовина та її стани</span>
+                        </label>
+                        <label style="padding: 12px; background: #F687B3; color: white; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.2s;">
+                            <input type="checkbox" id="set-solutions" onchange="toggleSymbolSet('solutions')" style="width: 18px; height: 18px; cursor: pointer;">
+                            <span>🧪 Розчини й суміші</span>
+                        </label>
+                        <label style="padding: 12px; background: #FC8181; color: white; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.2s;">
+                            <input type="checkbox" id="set-reactions" onchange="toggleSymbolSet('reactions')" style="width: 18px; height: 18px; cursor: pointer;">
+                            <span>⚗️ Кислоти, основи, реакції</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="background: var(--color-bg-primary); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 10px; font-weight: 500;">⚙️ Налаштування гри:</label>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px;">Символів на картці:</label>
+                        <select id="symbolsPerCard" onchange="updateRequirements()" style="width: 100%; padding: 10px; border: 2px solid var(--color-border); border-radius: 6px; font-size: 16px; cursor: pointer;">
+                            <option value="3">3 символи (легко для дітей 4-6 років)</option>
+                            <option value="4">4 символи (легко для дітей 6-8 років)</option>
+                            <option value="6">6 символів (середньо для дітей 8-10 років)</option>
+                            <option value="8" selected>8 символів (оригінальна версія)</option>
+                        </select>
+                    </div>
+                    
+                    <div id="requirements" style="background: #dbeafe; padding: 12px; border-radius: 6px; font-size: 14px;">
+                        <strong>📊 Потрібно:</strong> <span id="reqSymbols">57</span> унікальних символів • 
+                        <strong>Буде згенеровано:</strong> <span id="reqCards">57</span> карток
+                    </div>
+                </div>
+
+                <div class="info-box" id="setInfo">
+                    <strong>📦 Поточний набір:</strong> <span id="setName">Лабораторне обладнання</span> • <span id="setCount">15</span> символів
+                </div>
+
+                <div class="symbols-grid" id="symbolsPreview"></div>
+
+                <div class="btn-group">
+                    <button class="btn-primary" onclick="generateCards()">Згенерувати картки</button>
+                    <button class="btn-secondary" onclick="addMoreSymbols()">Додати символи автоматично</button>
+                </div>
+            </div>
+
+            <div id="customTab" class="tab-content">
+                <div style="background: var(--color-bg-primary); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 10px; font-weight: 500;">⚙️ Налаштування гри:</label>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px;">Символів на картці:</label>
+                        <select id="symbolsPerCardCustom" onchange="updateRequirementsCustom()" style="width: 100%; padding: 10px; border: 2px solid var(--color-border); border-radius: 6px; font-size: 16px; cursor: pointer;">
+                            <option value="3">3 символи (легко для дітей 4-6 років)</option>
+                            <option value="4">4 символи (легко для дітей 6-8 років)</option>
+                            <option value="6">6 символів (середньо для дітей 8-10 років)</option>
+                            <option value="8" selected>8 символів (оригінальна версія)</option>
+                        </select>
+                    </div>
+                    
+                    <div id="requirementsCustom" style="background: #dbeafe; padding: 12px; border-radius: 6px; font-size: 14px; margin-bottom: 15px;">
+                        <strong>📊 Потрібно:</strong> <span id="reqSymbolsCustom">57</span> унікальних зображень • 
+                        <strong>Буде згенеровано:</strong> <span id="reqCardsCustom">57</span> карток
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <strong>📸 Власні зображення:</strong> Завантажте фотографії вашого обладнання. Підтримуються JPG, PNG, SVG. Рекомендований розмір: 500×500px.
+                </div>
+
+                <div class="symbols-grid" id="customSymbolsGrid"></div>
+
+                <div class="btn-group">
+                    <label class="btn-secondary" style="cursor: pointer;">
+                        📁 Завантажити багато файлів
+                        <input type="file" accept="image/*" multiple onchange="handleMultipleUpload(event)" style="display: none;">
+                    </label>
+                    <button class="btn-primary" onclick="generateCustomCards()">Згенерувати з моїми фото</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="stats" class="stats hidden"></div>
+        <div id="cardsContainer" class="cards-grid"></div>
+        <button class="print-btn hidden" id="printBtn" onclick="window.print()">🖨️ Друкувати</button>
+    </div>
+
+    <script>
+        const defaultSymbols = [
+            { name: 'Хімічна склянка (beaker)', svg: '<svg viewBox="0 0 120 120"><rect x="32" y="18" width="56" height="10" rx="4" fill="#4A5568"/><rect x="36" y="26" width="48" height="70" rx="6" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><rect x="36" y="52" width="48" height="44" rx="0" fill="#63B3ED"/><path d="M40 60h8M40 68h6M40 76h8" stroke="#2B6CB0" stroke-width="2" stroke-linecap="round"/><circle cx="54" cy="64" r="3" fill="#EBF8FF"/><circle cx="66" cy="72" r="3" fill="#EBF8FF"/><circle cx="60" cy="82" r="3" fill="#EBF8FF"/></svg>' },
+            { name: 'Пробірка', svg: '<svg viewBox="0 0 120 120"><rect x="46" y="18" width="28" height="10" rx="4" fill="#4A5568"/><rect x="48" y="26" width="24" height="70" rx="12" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><rect x="48" y="50" width="24" height="40" rx="12" fill="#F687B3"/><circle cx="60" cy="56" r="3" fill="#FED7E2"/><circle cx="55" cy="66" r="3" fill="#FED7E2"/><circle cx="65" cy="74" r="3" fill="#FED7E2"/></svg>' },
+            { name: 'Мірний циліндр', svg: '<svg viewBox="0 0 120 120"><rect x="46" y="12" width="28" height="8" rx="4" fill="#4A5568"/><rect x="44" y="20" width="32" height="84" rx="10" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><rect x="44" y="54" width="32" height="40" rx="10" fill="#68D391"/><path d="M50 30h8M50 36h10M50 42h8M50 48h10" stroke="#2F855A" stroke-width="2" stroke-linecap="round"/></svg>' },
+            { name: 'Колба Ерленмейєра', svg: '<svg viewBox="0 0 120 120"><rect x="50" y="16" width="20" height="18" rx="4" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><path d="M48 34l-18 52c-2 6 2 12 8 12h44c6 0 10-6 8-12L72 34H48z" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><path d="M38 64h44v16c0 6-5 10-11 10H49c-6 0-11-4-11-10V64z" fill="#63B3ED"/><circle cx="52" cy="70" r="3" fill="#EBF8FF"/><circle cx="64" cy="78" r="3" fill="#EBF8FF"/><circle cx="70" cy="68" r="3" fill="#EBF8FF"/></svg>' },
+            { name: 'Колба круглодонна', svg: '<svg viewBox="0 0 120 120"><rect x="52" y="12" width="16" height="24" rx="4" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><circle cx="60" cy="76" r="30" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><path d="M36 76a24 24 0 0 0 48 0v0H36z" fill="#F6E05E"/><circle cx="52" cy="70" r="3" fill="#FFFAF0"/><circle cx="66" cy="82" r="3" fill="#FFFAF0"/></svg>' },
+            { name: 'Предметне скло', svg: '<svg viewBox="0 0 120 120"><rect x="18" y="50" width="84" height="20" rx="6" fill="#EBF8FF" stroke="#63B3ED" stroke-width="3"/><circle cx="48" cy="60" r="6" fill="#63B3ED" opacity="0.6"/><circle cx="72" cy="60" r="3" fill="#3182CE" opacity="0.7"/></svg>' },
+            { name: 'Годинникове скло', svg: '<svg viewBox="0 0 120 120"><ellipse cx="60" cy="42" rx="30" ry="10" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><ellipse cx="60" cy="78" rx="30" ry="10" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><path d="M30 42v36c0 6 13 10 30 10s30-4 30-10V42" fill="none" stroke="#2D3748" stroke-width="3"/><path d="M36 44c4 4 12 7 24 7s20-3 24-7v6c0 4-11 8-24 8s-24-4-24-8v-6z" fill="#F6E05E" opacity="0.9"/></svg>' },
+            { name: 'Піпетка', svg: '<svg viewBox="0 0 120 120"><rect x="48" y="16" width="24" height="20" rx="10" fill="#4A5568"/><rect x="54" y="32" width="12" height="44" rx="6" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><path d="M60 76c0 8-4 12-4 16a4 4 0 0 0 8 0c0-4-4-8-4-16z" fill="#63B3ED"/><circle cx="60" cy="96" r="4" fill="#3182CE"/></svg>' },
+            { name: 'Лійка', svg: '<svg viewBox="0 0 120 120"><path d="M30 32h60c2 0 3 2 2 4l-18 20v14c0 4-2 8-6 10l-6 4-6-4c-4-2-6-6-6-10V56L28 36c-1-2 0-4 2-4z" fill="#63B3ED" stroke="#2B6CB0" stroke-width="3"/><path d="M60 80v12c0 3 2 6 4 8" stroke="#2B6CB0" stroke-width="3" stroke-linecap="round"/></svg>' },
+            { name: 'Лабораторна ложечка / шпатель', svg: '<svg viewBox="0 0 120 120"><rect x="26" y="54" width="68" height="8" rx="4" fill="#A0AEC0"/><rect x="26" y="52" width="26" height="12" rx="6" fill="#E2E8F0" stroke="#2D3748" stroke-width="2"/><rect x="68" y="52" width="26" height="12" rx="2" fill="#4A5568" /></svg>' },
+            { name: 'Ваги лабораторні', svg: '<svg viewBox="0 0 120 120"><rect x="32" y="90" width="56" height="12" rx="4" fill="#4A5568"/><rect x="56" y="34" width="8" height="56" rx="4" fill="#2D3748"/><rect x="40" y="24" width="40" height="8" rx="4" fill="#A0AEC0"/><circle cx="60" cy="60" r="4" fill="#F6E05E"/><path d="M40 32L26 60a2 2 0 0 0 2 3h24a2 2 0 0 0 2-3L40 32z" fill="#E2E8F0" stroke="#2D3748" stroke-width="2"/><path d="M80 32l-12 28a2 2 0 0 0 2 3h24a2 2 0 0 0 2-3L80 32z" fill="#E2E8F0" stroke="#2D3748" stroke-width="2"/><ellipse cx="38" cy="66" rx="12" ry="4" fill="#CBD5E0"/><ellipse cx="82" cy="66" rx="12" ry="4" fill="#CBD5E0"/></svg>' },
+            { name: 'Термометр', svg: '<svg viewBox="0 0 120 120"><rect x="54" y="18" width="12" height="56" rx="6" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><rect x="58" y="24" width="4" height="44" rx="2" fill="#F56565"/><circle cx="60" cy="86" r="12" fill="#F56565" stroke="#C53030" stroke-width="3"/><circle cx="60" cy="86" r="5" fill="#FED7D7"/><path d="M50 26h6M50 32h6M50 38h6M50 44h6M50 50h6M50 56h6" stroke="#A0AEC0" stroke-width="2" stroke-linecap="round"/></svg>' },
+            { name: 'Штатив для пробірок', svg: '<svg viewBox="0 0 120 120"><rect x="24" y="86" width="72" height="10" rx="4" fill="#4A5568"/><rect x="30" y="40" width="60" height="6" rx="3" fill="#A0AEC0"/><rect x="32" y="30" width="10" height="50" rx="4" fill="#E2E8F0" stroke="#2D3748" stroke-width="2"/><rect x="55" y="30" width="10" height="50" rx="4" fill="#E2E8F0" stroke="#2D3748" stroke-width="2"/><rect x="78" y="30" width="10" height="50" rx="4" fill="#E2E8F0" stroke="#2D3748" stroke-width="2"/><rect x="32" y="48" width="10" height="26" rx="4" fill="#63B3ED"/><rect x="55" y="52" width="10" height="22" rx="4" fill="#F687B3"/><rect x="78" y="50" width="10" height="24" rx="4" fill="#68D391"/></svg>' },
+            { name: 'Ступка з товкачиком', svg: '<svg viewBox="0 0 120 120"><path d="M34 48c0 4 10 8 26 8s26-4 26-8" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><path d="M34 48v14c0 14 10 26 26 26s26-12 26-26V48" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><path d="M78 30l10-10c2-2 5-2 7 0 2 2 2 5 0 7L82 36" fill="#A0AEC0" stroke="#2D3748" stroke-width="3" stroke-linecap="round"/><path d="M42 78h36" stroke="#CBD5E0" stroke-width="3" stroke-linecap="round"/></svg>' },
+            { name: 'Спиртівка / пальник (Bunsen burner)', svg: '<svg viewBox="0 0 120 120"><rect x="44" y="76" width="32" height="16" rx="4" fill="#4A5568"/><rect x="52" y="44" width="16" height="34" rx="4" fill="#E2E8F0" stroke="#2D3748" stroke-width="3"/><path d="M60 26c-6 6-8 12-4 18 2 4 4 6 4 6s2-2 4-6c4-6 2-12-4-18z" fill="#F6E05E" stroke="#DD6B20" stroke-width="3"/><path d="M40 92h40" stroke="#2D3748" stroke-width="4" stroke-linecap="round"/></svg>' }
+        ];
+
+        const symbolSets = {
+            particles: [
+                { name: 'Атом', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="10" fill="#F6E05E" stroke="#D69E2E" stroke-width="3"/><ellipse cx="60" cy="60" rx="34" ry="16" fill="none" stroke="#3182CE" stroke-width="3"/><ellipse cx="60" cy="60" rx="16" ry="34" fill="none" stroke="#63B3ED" stroke-width="3" transform="rotate(45 60 60)"/><ellipse cx="60" cy="60" rx="16" ry="34" fill="none" stroke="#63B3ED" stroke-width="3" transform="rotate(-45 60 60)"/><circle cx="86" cy="60" r="4" fill="#63B3ED"/><circle cx="34" cy="60" r="4" fill="#3182CE"/><circle cx="74" cy="38" r="4" fill="#63B3ED"/></svg>' },
+                { name: 'Ядро атома', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="26" fill="#EDF2F7" stroke="#2D3748" stroke-width="3"/><circle cx="52" cy="58" r="8" fill="#F56565"/><circle cx="66" cy="62" r="8" fill="#63B3ED"/><circle cx="60" cy="50" r="8" fill="#F6E05E"/></svg>' },
+                { name: 'Електрон', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="6" fill="#2D3748"/><circle cx="86" cy="60" r="10" fill="#63B3ED" stroke="#2B6CB0" stroke-width="3"/><text x="86" y="64" text-anchor="middle" font-size="12" fill="#EBF8FF">e⁻</text><circle cx="60" cy="60" r="26" fill="none" stroke="#A0AEC0" stroke-width="2" stroke-dasharray="4 4"/></svg>' },
+                { name: 'Протон', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="24" fill="#FED7D7" stroke="#C53030" stroke-width="3"/><text x="60" y="64" text-anchor="middle" font-size="18" fill="#C53030">p⁺</text></svg>' },
+                { name: 'Нейтрон', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="24" fill="#E2E8F0" stroke="#4A5568" stroke-width="3"/><text x="60" y="64" text-anchor="middle" font-size="18" fill="#4A5568">n⁰</text></svg>' },
+                { name: 'Молекула', svg: '<svg viewBox="0 0 120 120"><circle cx="44" cy="60" r="10" fill="#63B3ED"/><circle cx="76" cy="50" r="10" fill="#F6E05E"/><circle cx="76" cy="74" r="10" fill="#F687B3"/><line x1="52" y1="58" x2="68" y2="52" stroke="#4A5568" stroke-width="3" stroke-linecap="round"/><line x1="52" y1="62" x2="68" y2="72" stroke="#4A5568" stroke-width="3" stroke-linecap="round"/></svg>' },
+                { name: 'Іон', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="26" fill="#EBF8FF" stroke="#3182CE" stroke-width="3"/><text x="60" y="64" text-anchor="middle" font-size="18" fill="#2B6CB0">ion</text></svg>' },
+                { name: 'Катіон', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="26" fill="#C6F6D5" stroke="#2F855A" stroke-width="3"/><text x="60" y="65" text-anchor="middle" font-size="22" fill="#2F855A">+</text></svg>' },
+                { name: 'Аніон', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="26" fill="#FED7E2" stroke="#B83280" stroke-width="3"/><text x="60" y="65" text-anchor="middle" font-size="22" fill="#B83280">−</text></svg>' },
+                { name: 'Електронна оболонка', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="8" fill="#F6E05E" stroke="#D69E2E" stroke-width="3"/><circle cx="60" cy="60" r="20" fill="none" stroke="#63B3ED" stroke-width="3"/><circle cx="60" cy="60" r="32" fill="none" stroke="#3182CE" stroke-width="3" stroke-dasharray="4 4"/><circle cx="80" cy="60" r="4" fill="#3182CE"/><circle cx="40" cy="60" r="4" fill="#63B3ED"/></svg>' }
+            ],
+            states: [
+                { name: 'Речовина', svg: '<svg viewBox="0 0 120 120"><rect x="28" y="32" width="64" height="56" rx="12" fill="#EBF8FF" stroke="#3182CE" stroke-width="3"/><circle cx="46" cy="50" r="6" fill="#63B3ED"/><circle cx="72" cy="54" r="6" fill="#68D391"/><circle cx="54" cy="70" r="6" fill="#F6E05E"/><circle cx="80" cy="70" r="6" fill="#F687B3"/></svg>' },
+                { name: 'Частинка', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="20" fill="#63B3ED" stroke="#2B6CB0" stroke-width="3"/><circle cx="60" cy="60" r="6" fill="#EBF8FF"/><circle cx="40" cy="60" r="4" fill="#A0AEC0" opacity="0.7"/><circle cx="80" cy="60" r="4" fill="#A0AEC0" opacity="0.7"/></svg>' },
+                { name: 'Твердий стан', svg: '<svg viewBox="0 0 120 120"><rect x="32" y="36" width="56" height="48" rx="6" fill="#A0AEC0" stroke="#4A5568" stroke-width="3"/><rect x="38" y="42" width="12" height="12" fill="#E2E8F0"/><rect x="54" y="42" width="12" height="12" fill="#E2E8F0"/><rect x="70" y="42" width="12" height="12" fill="#E2E8F0"/><rect x="38" y="58" width="12" height="12" fill="#E2E8F0"/><rect x="54" y="58" width="12" height="12" fill="#E2E8F0"/><rect x="70" y="58" width="12" height="12" fill="#E2E8F0"/></svg>' },
+                { name: 'Рідкий стан', svg: '<svg viewBox="0 0 120 120"><rect x="30" y="40" width="60" height="40" rx="8" fill="#EBF8FF" stroke="#3182CE" stroke-width="3"/><path d="M32 64c6-4 10-4 16 0s10 4 16 0 10-4 16 0 10 4 14 0v12H32V64z" fill="#63B3ED"/></svg>' },
+                { name: 'Газоподібний стан', svg: '<svg viewBox="0 0 120 120"><path d="M36 68c0-8 6-14 14-14 2-6 8-10 14-10 9 0 16 7 16 16 6 1 10 6 10 12 0 7-5 12-12 12H44c-8 0-14-6-14-16z" fill="#E2E8F0" stroke="#A0AEC0" stroke-width="3"/><circle cx="50" cy="60" r="3" fill="#CBD5E0"/><circle cx="68" cy="58" r="3" fill="#CBD5E0"/><circle cx="60" cy="70" r="3" fill="#CBD5E0"/></svg>' },
+                { name: 'Плавлення', svg: '<svg viewBox="0 0 120 120"><rect x="32" y="40" width="56" height="40" rx="4" fill="#EBF8FF" stroke="#63B3ED" stroke-width="3"/><path d="M32 72c6 0 6 6 12 6s6-6 12-6 6 6 12 6 6-6 12-6 6 6 8 6h0v10H32V72z" fill="#63B3ED"/><path d="M40 36l8-8M72 36l8-8" stroke="#63B3ED" stroke-width="3" stroke-linecap="round"/></svg>' },
+                { name: 'Замерзання', svg: '<svg viewBox="0 0 120 120"><rect x="32" y="46" width="56" height="36" rx="4" fill="#E6FFFA" stroke="#319795" stroke-width="3"/><path d="M60 32v16M52 36l8-8 8 8" stroke="#319795" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 52l14 14 14-14" stroke="#38B2AC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+                { name: 'Кипіння / випаровування', svg: '<svg viewBox="0 0 120 120"><rect x="30" y="52" width="60" height="28" rx="6" fill="#63B3ED" stroke="#2B6CB0" stroke-width="3"/><circle cx="42" cy="64" r="3" fill="#EBF8FF"/><circle cx="54" cy="60" r="3" fill="#EBF8FF"/><circle cx="66" cy="66" r="3" fill="#EBF8FF"/><path d="M44 44c0 4-4 4-4 8s4 4 4 8M60 44c0 4-4 4-4 8s4 4 4 8M76 44c0 4-4 4-4 8s4 4 4 8" stroke="#A0AEC0" stroke-width="3" stroke-linecap="round"/></svg>' },
+                { name: 'Конденсація', svg: '<svg viewBox="0 0 120 120"><path d="M36 46c0-8 6-14 14-14 2-6 8-10 14-10 9 0 16 7 16 16 6 1 10 6 10 12 0 7-5 12-12 12H44c-8 0-14-6-14-16z" fill="#E2E8F0" stroke="#A0AEC0" stroke-width="3"/><rect x="30" y="70" width="60" height="14" rx="4" fill="#CBD5E0"/><path d="M44 52l-4 8M60 52l-4 8M76 52l-4 8" stroke="#3182CE" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="64" r="3" fill="#63B3ED"/><circle cx="56" cy="64" r="3" fill="#63B3ED"/><circle cx="72" cy="64" r="3" fill="#63B3ED"/></svg>' },
+                { name: 'Розчинення', svg: '<svg viewBox="0 0 120 120"><rect x="30" y="40" width="60" height="40" rx="8" fill="#EBF8FF" stroke="#3182CE" stroke-width="3"/><circle cx="40" cy="50" r="4" fill="#A0AEC0"/><circle cx="52" cy="48" r="4" fill="#A0AEC0"/><circle cx="46" cy="58" r="4" fill="#A0AEC0"/><path d="M32 60c6 2 10 2 16 0s10-2 16 0 10 2 16 0 10-2 10-2v14H32V60z" fill="#63B3ED" opacity="0.9"/></svg>' }
+            ],
+            solutions: [
+                { name: 'Суміш', svg: '<svg viewBox="0 0 120 120"><rect x="30" y="40" width="60" height="40" rx="10" fill="#EBF8FF" stroke="#4A5568" stroke-width="3"/><circle cx="44" cy="50" r="4" fill="#63B3ED"/><circle cx="60" cy="46" r="4" fill="#68D391"/><circle cx="76" cy="52" r="4" fill="#F6E05E"/><circle cx="50" cy="64" r="4" fill="#F687B3"/><circle cx="70" cy="66" r="4" fill="#A0AEC0"/></svg>' },
+                { name: 'Однорідна суміш', svg: '<svg viewBox="0 0 120 120"><rect x="30" y="40" width="60" height="40" rx="10" fill="#EBF8FF" stroke="#4A5568" stroke-width="3"/><circle cx="40" cy="50" r="4" fill="#63B3ED"/><circle cx="52" cy="54" r="4" fill="#63B3ED"/><circle cx="64" cy="58" r="4" fill="#63B3ED"/><circle cx="76" cy="62" r="4" fill="#63B3ED"/></svg>' },
+                { name: 'Неоднорідна суміш', svg: '<svg viewBox="0 0 120 120"><rect x="30" y="40" width="60" height="40" rx="10" fill="#EBF8FF" stroke="#4A5568" stroke-width="3"/><rect x="30" y="60" width="60" height="20" rx="8" fill="#A0AEC0" opacity="0.4"/><circle cx="40" cy="52" r="4" fill="#63B3ED"/><circle cx="60" cy="66" r="5" fill="#F6E05E"/><circle cx="76" cy="48" r="5" fill="#F687B3"/></svg>' },
+                { name: 'Розчин', svg: '<svg viewBox="0 0 120 120"><rect x="30" y="40" width="60" height="40" rx="10" fill="#EBF8FF" stroke="#3182CE" stroke-width="3"/><path d="M32 60c6 2 10 3 16 1s10-3 16-1 10 3 16 1 10-3 10-3v12H32V60z" fill="#63B3ED"/></svg>' },
+                { name: 'Розчинник', svg: '<svg viewBox="0 0 120 120"><rect x="28" y="32" width="64" height="56" rx="12" fill="#EBF8FF" stroke="#3182CE" stroke-width="3"/><path d="M30 60c6 2 10 3 16 1s10-3 16-1 10 3 16 1 10-3 14-3v16H30V60z" fill="#63B3ED"/></svg>' },
+                { name: 'Розчинена речовина', svg: '<svg viewBox="0 0 120 120"><rect x="28" y="32" width="64" height="56" rx="12" fill="#EBF8FF" stroke="#3182CE" stroke-width="3"/><path d="M30 60c6 2 10 3 16 1s10-3 16-1 10 3 16 1 10-3 14-3v16H30V60z" fill="#63B3ED"/><circle cx="44" cy="58" r="4" fill="#F6E05E"/><circle cx="60" cy="62" r="4" fill="#F6E05E"/><circle cx="76" cy="56" r="4" fill="#F6E05E"/></svg>' },
+                { name: 'Насичений розчин', svg: '<svg viewBox="0 0 120 120"><rect x="28" y="32" width="64" height="56" rx="12" fill="#EBF8FF" stroke="#2B6CB0" stroke-width="3"/><path d="M30 58c6 3 10 4 16 2s10-3 16-1 10 3 16 1 10-3 14-3v18H30V58z" fill="#63B3ED"/><circle cx="40" cy="60" r="4" fill="#F6E05E"/><circle cx="52" cy="64" r="4" fill="#F6E05E"/><circle cx="64" cy="60" r="4" fill="#F6E05E"/><circle cx="76" cy="64" r="4" fill="#F6E05E"/></svg>' },
+                { name: 'Ненасичений розчин', svg: '<svg viewBox="0 0 120 120"><rect x="28" y="32" width="64" height="56" rx="12" fill="#EBF8FF" stroke="#2B6CB0" stroke-width="3"/><path d="M30 62c6 2 10 2 16 0s10-2 16 0 10 2 16 0 10-2 14-2v14H30V62z" fill="#63B3ED"/><circle cx="48" cy="60" r="4" fill="#F6E05E"/><circle cx="72" cy="62" r="4" fill="#F6E05E"/></svg>' },
+                { name: 'Фільтрація', svg: '<svg viewBox="0 0 120 120"><path d="M30 32h60c2 0 3 2 2 4L74 60v16c0 3-1 6-4 8l-6 4-6-4c-3-2-4-5-4-8V60L28 36c-1-2 0-4 2-4z" fill="#E2E8F0" stroke="#4A5568" stroke-width="3"/><path d="M36 40c6 2 10 3 16 1s10-3 16-1 10 3 16 1" fill="none" stroke="#63B3ED" stroke-width="3"/><rect x="40" y="78" width="40" height="6" rx="3" fill="#4A5568"/></svg>' },
+                { name: 'Осад', svg: '<svg viewBox="0 0 120 120"><rect x="30" y="40" width="60" height="40" rx="8" fill="#EBF8FF" stroke="#4A5568" stroke-width="3"/><rect x="30" y="64" width="60" height="16" rx="4" fill="#A0AEC0"/><circle cx="42" cy="60" r="3" fill="#718096"/><circle cx="60" cy="62" r="3" fill="#718096"/><circle cx="76" cy="58" r="3" fill="#718096"/></svg>' },
+                { name: 'Випарювання', svg: '<svg viewBox="0 0 120 120"><rect x="34" y="60" width="52" height="10" rx="5" fill="#63B3ED"/><circle cx="40" cy="54" r="4" fill="#63B3ED"/><path d="M40 46c0 4-4 4-4 8" stroke="#3182CE" stroke-width="3" stroke-linecap="round"/></svg>' },
+                { name: 'Дистиляція', svg: '<svg viewBox="0 0 140 120"><path d="M40 26h20l6 40c1 8-5 14-13 14H47c-8 0-14-6-13-14l6-40z" fill="#EBF8FF" stroke="#2D3748" stroke-width="3"/><path d="M36 58h28v12c0 6-5 10-11 10H47c-6 0-11-4-11-10V58z" fill="#63B3ED"/><path d="M66 32h16c6 0 10 4 10 10v18c0 4 2 8 6 10l8 4" fill="none" stroke="#4A5568" stroke-width="3" stroke-linecap="round"/><rect x="98" y="60" width="20" height="32" rx="6" fill="#EBF8FF" stroke="#2D3748" stroke-width="3"/><rect x="98" y="76" width="20" height="16" rx="6" fill="#68D391"/></svg>' }
+            ],
+            reactions: [
+                { name: 'Кислота', svg: '<svg viewBox="0 0 120 120"><path d="M46 24h28l-4 40c-1 8-7 14-16 14s-15-6-16-14l-4-40z" fill="#EBF8FF" stroke="#2D3748" stroke-width="3"/><path d="M40 56h40v10c0 6-5 10-11 10H51c-6 0-11-4-11-10V56z" fill="#F56565"/><text x="60" y="52" text-anchor="middle" font-size="14" fill="#C53030">H⁺</text></svg>' },
+                { name: 'Основа / луг', svg: '<svg viewBox="0 0 120 120"><path d="M46 24h28l-4 40c-1 8-7 14-16 14s-15-6-16-14l-4-40z" fill="#EBF8FF" stroke="#2D3748" stroke-width="3"/><path d="M40 56h40v10c0 6-5 10-11 10H51c-6 0-11-4-11-10V56z" fill="#48BB78"/><text x="60" y="52" text-anchor="middle" font-size="14" fill="#22543D">OH⁻</text></svg>' },
+                { name: 'Індикатор', svg: '<svg viewBox="0 0 120 120"><rect x="26" y="52" width="68" height="16" rx="4" fill="#E2E8F0" stroke="#4A5568" stroke-width="3"/><rect x="28" y="54" width="22" height="12" rx="3" fill="#F56565"/><rect x="49" y="54" width="22" height="12" rx="3" fill="#F6E05E"/><rect x="70" y="54" width="22" height="12" rx="3" fill="#48BB78"/></svg>' },
+                { name: 'Шкала pH', svg: '<svg viewBox="0 0 140 120"><rect x="20" y="52" width="100" height="16" rx="8" fill="#E2E8F0" stroke="#4A5568" stroke-width="3"/><rect x="22" y="54" width="20" height="12" rx="6" fill="#F56565"/><rect x="42" y="54" width="20" height="12" rx="6" fill="#F6E05E"/><rect x="62" y="54" width="20" height="12" rx="6" fill="#68D391"/><rect x="82" y="54" width="20" height="12" rx="6" fill="#48BB78"/><rect x="102" y="54" width="16" height="12" rx="6" fill="#3182CE"/><text x="24" y="48" font-size="10" fill="#4A5568">0</text><text x="70" y="48" font-size="10" fill="#4A5568">7</text><text x="112" y="48" font-size="10" fill="#4A5568">14</text></svg>' },
+                { name: 'Хімічна реакція', svg: '<svg viewBox="0 0 160 120"><circle cx="44" cy="60" r="10" fill="#63B3ED"/><circle cx="72" cy="60" r="10" fill="#68D391"/><path d="M88 60h28" stroke="#4A5568" stroke-width="4" stroke-linecap="round"/><path d="M112 54l8 6-8 6" stroke="#4A5568" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="132" cy="60" r="12" fill="#F6E05E"/></svg>' },
+                { name: 'Реагенти', svg: '<svg viewBox="0 0 140 120"><circle cx="48" cy="60" r="12" fill="#63B3ED"/><circle cx="80" cy="60" r="12" fill="#68D391"/><text x="64" y="84" text-anchor="middle" font-size="12" fill="#4A5568">A + B</text></svg>' },
+                { name: 'Продукти реакції', svg: '<svg viewBox="0 0 140 120"><circle cx="64" cy="60" r="16" fill="#F6E05E"/><text x="64" y="84" text-anchor="middle" font-size="12" fill="#4A5568">C</text></svg>' },
+                { name: 'Екзотермічна реакція', svg: '<svg viewBox="0 0 140 120"><rect x="32" y="52" width="40" height="20" rx="6" fill="#63B3ED"/><path d="M40 52l8-8M56 52l8-8" stroke="#63B3ED" stroke-width="3" stroke-linecap="round"/><path d="M88 64c0-8 6-16 12-22 6 6 12 14 12 22 0 8-6 14-12 14s-12-6-12-14z" fill="#F56565" stroke="#C53030" stroke-width="3"/></svg>' },
+                { name: 'Ендотермічна реакція', svg: '<svg viewBox="0 0 140 120"><rect x="32" y="52" width="40" height="20" rx="6" fill="#63B3ED"/><path d="M40 72l8 8M56 72l8 8" stroke="#63B3ED" stroke-width="3" stroke-linecap="round"/><path d="M88 70c0-6 4-10 8-14 4 4 8 8 8 14 0 6-4 10-8 10s-8-4-8-10z" fill="#63B3ED" stroke="#2B6CB0" stroke-width="3"/></svg>' },
+                { name: 'Рівняння реакції', svg: '<svg viewBox="0 0 180 120"><text x="40" y="64" font-size="18" fill="#4A5568">A + B</text><path d="M80 60h36" stroke="#4A5568" stroke-width="3" stroke-linecap="round"/><path d="M106 54l8 6-8 6" stroke="#4A5568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="136" y="64" font-size="18" fill="#4A5568">C</text></svg>' }
+            ]
+        };
+
+        const additionalSymbols = [
+            ...symbolSets.particles,
+            ...symbolSets.states,
+            ...symbolSets.solutions,
+            ...symbolSets.reactions
+        ];
+
+        let currentSymbols = [...defaultSymbols];
+        let customSymbols = [];
+        let activeSets = ['lab'];
+
+        function toggleSymbolSet(setName) {
+            const checkbox = document.getElementById(`set-${setName}`);
+            
+            if (checkbox.checked) {
+                if (!activeSets.includes(setName)) {
+                    activeSets.push(setName);
+                }
+            } else {
+                activeSets = activeSets.filter(s => s !== setName);
+            }
+            
+            updateCombinedSymbols();
+        }
+
+        function updateCombinedSymbols() {
+            currentSymbols = [];
+            const setNames = [];
+            
+            activeSets.forEach(setName => {
+                if (setName === 'lab') {
+                    currentSymbols.push(...defaultSymbols);
+                    setNames.push('Лабораторне обладнання');
+                } else if (setName === 'particles') {
+                    currentSymbols.push(...symbolSets.particles);
+                    setNames.push('Атоми й частинки');
+                } else if (setName === 'states') {
+                    currentSymbols.push(...symbolSets.states);
+                    setNames.push('Речовина та її стани');
+                } else if (setName === 'solutions') {
+                    currentSymbols.push(...symbolSets.solutions);
+                    setNames.push('Розчини й суміші');
+                } else if (setName === 'reactions') {
+                    currentSymbols.push(...symbolSets.reactions);
+                    setNames.push('Кислоти, основи, реакції');
+                }
+            });
+            
+            document.getElementById('setName').textContent = setNames.length > 0 ? setNames.join(' + ') : 'Не обрано';
+            document.getElementById('setCount').textContent = currentSymbols.length;
+            renderSymbolsPreview();
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            if (tab === 'default') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('defaultTab').classList.add('active');
+                renderSymbolsPreview();
+            } else {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('customTab').classList.add('active');
+                renderCustomGrid();
+            }
+        }
+
+        function renderSymbolsPreview() {
+            const container = document.getElementById('symbolsPreview');
+            container.innerHTML = currentSymbols.map((symbol, index) => `
+                <div class="symbol-item">
+                    <div class="symbol-preview">${symbol.svg}</div>
+                    <div class="symbol-name">${symbol.name}</div>
+                    <button onclick="removeSymbol(${index})" style="padding: 4px 8px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; margin-top: 5px;">❌ Видалити</button>
+                </div>
+            `).join('');
+        }
+
+        function updateRequirements() {
+            const n = parseInt(document.getElementById('symbolsPerCard').value) - 1;
+            const totalSymbols = n * n + n + 1;
+            const totalCards = n * n + n + 1;
+            
+            document.getElementById('reqSymbols').textContent = totalSymbols;
+            document.getElementById('reqCards').textContent = totalCards;
+        }
+
+        function updateRequirementsCustom() {
+            const n = parseInt(document.getElementById('symbolsPerCardCustom').value) - 1;
+            const totalSymbols = n * n + n + 1;
+            const totalCards = n * n + n + 1;
+            
+            document.getElementById('reqSymbolsCustom').textContent = totalSymbols;
+            document.getElementById('reqCardsCustom').textContent = totalCards;
+        }
+
+        function addMoreSymbols() {
+            const n = parseInt(document.getElementById('symbolsPerCard').value) - 1;
+            const needed = (n * n + n + 1) - currentSymbols.length;
+            
+            if (needed <= 0) {
+                alert('У вас вже достатньо символів!');
+                return;
+            }
+
+            const toAdd = additionalSymbols.slice(0, Math.min(needed, additionalSymbols.length));
+            const remaining = needed - toAdd.length;
+
+            currentSymbols = [...currentSymbols, ...toAdd];
+
+            const chemEmojis = ['⚛️', '🧬', '💎', '🔬', '🧫', '⚗️', '🧪', '🔭', '💉', '🌡️', '🔥', '💧', '⭐', '🌈', '🔮', '💊', '🧲', '⚡', '🌊', '🪨', '🌋', '❄️', '☢️', '⚗', '🧴', '🥽', '🦠', '🌪️', '💨', '🌩️', '⚛', '🔬', '🧬', '💎', '🔭', '💉', '🌡', '🔥', '💧', '⭐', '🌈', '🔮', '💊', '🧲', '⚡', '🌊', '🪨', '🌋'];
+            const chemColors = [
+                { fill: '#dcfce7', stroke: '#16a34a' },  // зелений
+                { fill: '#fef3c7', stroke: '#f59e0b' },  // жовтий
+                { fill: '#ddd6fe', stroke: '#7c3aed' },  // фіолетовий
+                { fill: '#fce7f3', stroke: '#db2777' },  // рожевий
+                { fill: '#e0f2fe', stroke: '#0284c7' },  // синій
+                { fill: '#fed7aa', stroke: '#f97316' },  // помаранчевий
+                { fill: '#fee2e2', stroke: '#dc2626' },  // червоний
+                { fill: '#e0e7ff', stroke: '#4f46e5' },  // індиго
+                { fill: '#fef3c7', stroke: '#ca8a04' }   // золотий
+            ];
+            
+            for (let i = 0; i < remaining; i++) {
+                const emoji = chemEmojis[i % chemEmojis.length];
+                const color = chemColors[i % chemColors.length];
+                currentSymbols.push({
+                    name: `${emoji} хімічний елемент ${currentSymbols.length + 1}`,
+                    svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="${color.fill}" stroke="${color.stroke}" stroke-width="2.5"/><text x="32" y="42" text-anchor="middle" font-size="28">${emoji}</text></svg>`
+                });
+            }
+
+            renderSymbolsPreview();
+            alert(`Додано ${needed} символів. Тепер загалом: ${currentSymbols.length}`);
+        }
+
+        function addCustomSlot() {
+            customSymbols.push({ name: '', image: null });
+            renderCustomGrid();
+        }
+
+        function renderCustomGrid() {
+            const container = document.getElementById('customSymbolsGrid');
+            container.innerHTML = customSymbols.map((symbol, index) => `
+                <div class="symbol-item">
+                    <div class="symbol-preview" id="preview-${index}">
+                        ${symbol.image ? `<img src="${symbol.image}" alt="${symbol.name}">` : '?'}
+                    </div>
+                    <input type="text" placeholder="Назва" value="${symbol.name}" 
+                           onchange="customSymbols[${index}].name = this.value"
+                           style="width: 100%; padding: 6px; border: 1px solid var(--color-border); border-radius: 4px;">
+                    <label class="upload-btn">
+                        Вибрати фото
+                        <input type="file" accept="image/*" onchange="handleImageUpload(event, ${index})">
+                    </label>
+                    <button onclick="removeCustomSymbol(${index})" style="padding: 4px 8px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; margin-top: 5px;">❌ Видалити</button>
+                </div>
+            `).join('');
+
+            if (customSymbols.length === 0) {
+                container.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--color-text-secondary);">Натисніть "Додати місце для зображення" щоб почати</p>';
+            }
+        }
+
+        function handleImageUpload(event, index) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    customSymbols[index].image = e.target.result;
+                    if (!customSymbols[index].name) {
+                        customSymbols[index].name = file.name.replace(/\.[^/.]+$/, "");
+                    }
+                    renderCustomGrid();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleMultipleUpload(event) {
+            const files = Array.from(event.target.files);
+            
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    customSymbols.push({
+                        name: file.name.replace(/\.[^/.]+$/, ""),
+                        image: e.target.result
+                    });
+                    renderCustomGrid();
+                };
+                reader.readAsDataURL(file);
+            });
+
+            setTimeout(() => {
+                alert(`Завантажено ${files.length} зображень!`);
+            }, 500);
+        }
+
+        function generateDobbleCards(symbols, n) {
+            if (symbols.length < n * n + n + 1) return null;
+
+            const cards = [];
+            const symbolsToUse = symbols.slice(0, n * n + n + 1);
+            
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < n; j++) {
+                    const card = [symbolsToUse[0]];
+                    for (let k = 0; k < n; k++) {
+                        card.push(symbolsToUse[1 + n * k + (i * k + j) % n]);
+                    }
+                    cards.push(card);
+                }
+            }
+
+            for (let i = 0; i < n; i++) {
+                const card = [symbolsToUse[0]];
+                for (let k = 0; k < n; k++) {
+                    card.push(symbolsToUse[1 + n * k + i]);
+                }
+                cards.push(card);
+            }
+
+            const lastCard = [symbolsToUse[0]];
+            for (let i = 1; i <= n; i++) {
+                lastCard.push(symbolsToUse[n * n + i]);
+            }
+            cards.push(lastCard);
+
+            return cards;
+        }
+
+        function getCardPositions(symbolCount) {
+            const positions = [];
+            const radius = 85;
+
+            if (symbolCount === 8) {
+                // 1 великий в центрі
+                positions.push({ x: 125, y: 125, size: 55, rotation: Math.random() * 360 });
+                
+                // 4 середніх: 12:00, 3:00, 6:00, 9:00
+                const mainAngles = [0, Math.PI/2, Math.PI, Math.PI * 1.5];
+                mainAngles.forEach(angle => {
+                    positions.push({
+                        x: 125 + Math.cos(angle - Math.PI/2) * radius,
+                        y: 125 + Math.sin(angle - Math.PI/2) * radius,
+                        size: 48,
+                        rotation: Math.random() * 360
+                    });
+                });
+                
+                // 3 малих: між основними позиціями
+                const smallAngles = [Math.PI/4, Math.PI * 3/4, Math.PI * 5/4];
+                smallAngles.forEach(angle => {
+                    positions.push({
+                        x: 125 + Math.cos(angle - Math.PI/2) * (radius * 0.95),
+                        y: 125 + Math.sin(angle - Math.PI/2) * (radius * 0.95),
+                        size: 42,
+                        rotation: Math.random() * 360
+                    });
+                });
+            } else if (symbolCount === 7) {
+                // Для 7 символів
+                positions.push({ x: 125, y: 125, size: 52, rotation: Math.random() * 360 });
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i * 2 * Math.PI / 6) - Math.PI / 2;
+                    positions.push({
+                        x: 125 + Math.cos(angle) * radius,
+                        y: 125 + Math.sin(angle) * radius,
+                        size: 46,
+                        rotation: Math.random() * 360
+                    });
+                }
+            } else if (symbolCount === 6) {
+                // Для 6 символів
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i * 2 * Math.PI / 6) - Math.PI / 2;
+                    positions.push({
+                        x: 125 + Math.cos(angle) * 90,
+                        y: 125 + Math.sin(angle) * 90,
+                        size: 50,
+                        rotation: Math.random() * 360
+                    });
+                }
+            } else if (symbolCount === 4) {
+                // Для 4 символів
+                for (let i = 0; i < 4; i++) {
+                    const angle = (i * 2 * Math.PI / 4) - Math.PI / 4;
+                    positions.push({
+                        x: 125 + Math.cos(angle) * 75,
+                        y: 125 + Math.sin(angle) * 75,
+                        size: 58,
+                        rotation: Math.random() * 360
+                    });
+                }
+            } else {
+                // Для інших кількостей
+                const baseSize = symbolCount <= 5 ? 54 : symbolCount <= 10 ? 46 : 40;
+                const baseRadius = symbolCount <= 5 ? 80 : 90;
+                
+                for (let i = 0; i < symbolCount; i++) {
+                    const angle = (i * 2 * Math.PI / symbolCount) - Math.PI / 2;
+                    positions.push({
+                        x: 125 + Math.cos(angle) * baseRadius,
+                        y: 125 + Math.sin(angle) * baseRadius,
+                        size: baseSize,
+                        rotation: Math.random() * 360
+                    });
+                }
+            }
+
+            return positions;
+        }
+
+        function generateCards() {
+            const n = parseInt(document.getElementById('symbolsPerCard').value) - 1;
+            const required = n * n + n + 1;
+            
+            if (currentSymbols.length < required) {
+                alert(`Для ${n + 1} символів на картці потрібно ${required} унікальних символів! У вас є лише ${currentSymbols.length}. Натисніть "Додати символи автоматично".`);
+                return;
+            }
+
+            const cards = generateDobbleCards(currentSymbols, n);
+            if (!cards) {
+                alert('Помилка генерації!');
+                return;
+            }
+
+            displayStats(cards, n);
+            displayCards(cards);
+        }
+
+        function generateCustomCards() {
+            const validSymbols = customSymbols.filter(s => s.image && s.name);
+            const n = parseInt(document.getElementById('symbolsPerCardCustom').value) - 1;
+            const required = n * n + n + 1;
+            
+            if (validSymbols.length < required) {
+                alert(`Для ${n + 1} символів на картці потрібно ${required} зображень з назвами! У вас є лише ${validSymbols.length}.`);
+                return;
+            }
+
+            const cards = generateDobbleCards(validSymbols, n);
+            if (!cards) {
+                alert('Помилка генерації!');
+                return;
+            }
+
+            displayStats(cards, n);
+            displayCards(cards, true);
+        }
+
+        function displayStats(cards, n) {
+            const stats = document.getElementById('stats');
+            stats.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${cards.length}</div>
+                    <div class="stat-label">Карток</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${n + 1}</div>
+                    <div class="stat-label">Символів на картці</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">1</div>
+                    <div class="stat-label">Спільний символ</div>
+                </div>
+            `;
+            stats.classList.remove('hidden');
+        }
+
+        function displayCards(cards, isCustom = false) {
+            const container = document.getElementById('cardsContainer');
+            container.innerHTML = '';
+
+            cards.forEach((card, index) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'card-wrapper';
+
+                const title = document.createElement('div');
+                title.className = 'card-title';
+                title.textContent = `Картка ${index + 1}`;
+
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'dobble-card';
+                
+                const borderColor = document.getElementById('borderColor')?.value || '#9333ea';
+                const borderWidth = document.getElementById('borderWidth')?.value || 5;
+                cardDiv.style.border = `${borderWidth}px solid ${borderColor}`;
+
+                const positions = getCardPositions(card.length);
+
+                card.forEach((symbol, i) => {
+                    const pos = positions[i];
+                    
+                    const symbolDiv = document.createElement('div');
+                    symbolDiv.className = 'symbol-on-card';
+                    symbolDiv.dataset.rotation = pos.rotation;
+                    
+                    if (isCustom) {
+                        const img = document.createElement('img');
+                        img.src = symbol.image;
+                        img.alt = symbol.name;
+                        symbolDiv.appendChild(img);
+                    } else {
+                        symbolDiv.innerHTML = symbol.svg;
+                    }
+                    symbolDiv.style.left = `${pos.x}px`;
+                    symbolDiv.style.top = `${pos.y}px`;
+                    symbolDiv.style.width = `${pos.size}px`;
+                    symbolDiv.style.height = `${pos.size}px`;
+                    symbolDiv.style.transform = `translate(-50%, -50%) rotate(${pos.rotation}deg)`;
+
+                    // Додаємо ручку для зміни розміру
+                    const resizeHandle = document.createElement('div');
+                    resizeHandle.className = 'resize-handle';
+                    symbolDiv.appendChild(resizeHandle);
+
+                    // Обробник перетягування
+                    makeDraggable(symbolDiv, cardDiv);
+
+                    // Обробник зміни розміру
+                    makeResizable(symbolDiv, resizeHandle);
+
+                    cardDiv.appendChild(symbolDiv);
+                });
+
+                wrapper.appendChild(title);
+                wrapper.appendChild(cardDiv);
+                container.appendChild(wrapper);
+            });
+
+            document.getElementById('printBtn').classList.remove('hidden');
+        }
+
+        function makeDraggable(element, container) {
+            let isDragging = false;
+            let startX, startY, initialLeft, initialTop;
+
+            element.addEventListener('mousedown', function(e) {
+                if (e.target.classList.contains('resize-handle')) return;
+                
+                isDragging = true;
+                element.classList.add('dragging');
+                
+                const rect = container.getBoundingClientRect();
+                const elemRect = element.getBoundingClientRect();
+                
+                startX = e.clientX;
+                startY = e.clientY;
+                initialLeft = elemRect.left - rect.left + elemRect.width / 2;
+                initialTop = elemRect.top - rect.top + elemRect.height / 2;
+
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!isDragging) return;
+
+                const rect = container.getBoundingClientRect();
+                const deltaX = e.clientX - startX;
+                const deltaY = e.clientY - startY;
+                
+                let newLeft = initialLeft + deltaX;
+                let newTop = initialTop + deltaY;
+
+                // Обмеження межами картки
+                const radius = 125;
+                const maxDistance = radius - parseInt(element.style.width) / 2;
+                const distanceFromCenter = Math.sqrt(Math.pow(newLeft - 125, 2) + Math.pow(newTop - 125, 2));
+                
+                if (distanceFromCenter > maxDistance) {
+                    const angle = Math.atan2(newTop - 125, newLeft - 125);
+                    newLeft = 125 + Math.cos(angle) * maxDistance;
+                    newTop = 125 + Math.sin(angle) * maxDistance;
+                }
+
+                element.style.left = `${newLeft}px`;
+                element.style.top = `${newTop}px`;
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (isDragging) {
+                    isDragging = false;
+                    element.classList.remove('dragging');
+                }
+            });
+        }
+
+        function makeResizable(element, handle) {
+            let isResizing = false;
+            let startSize, startX, startY;
+
+            handle.addEventListener('mousedown', function(e) {
+                isResizing = true;
+                startSize = parseInt(element.style.width);
+                startX = e.clientX;
+                startY = e.clientY;
+                e.stopPropagation();
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!isResizing) return;
+
+                const deltaX = e.clientX - startX;
+                const deltaY = e.clientY - startY;
+                const delta = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                const direction = deltaX + deltaY > 0 ? 1 : -1;
+                
+                let newSize = startSize + (delta * direction * 0.5);
+                newSize = Math.max(20, Math.min(100, newSize));
+
+                element.style.width = `${newSize}px`;
+                element.style.height = `${newSize}px`;
+            });
+
+            document.addEventListener('mouseup', function() {
+                isResizing = false;
+            });
+        }
+
+        function removeSymbol(index) {
+            if (confirm(`Видалити символ "${currentSymbols[index].name}"?`)) {
+                currentSymbols.splice(index, 1);
+                renderSymbolsPreview();
+                alert(`Символ видалено. Залишилось: ${currentSymbols.length}`);
+            }
+        }
+
+        function removeCustomSymbol(index) {
+            if (confirm(`Видалити зображення "${customSymbols[index].name || 'без назви'}"?`)) {
+                customSymbols.splice(index, 1);
+                renderCustomGrid();
+            }
+        }
+
+        renderSymbolsPreview();
+    </script>
+</body>
+</html>

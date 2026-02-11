@@ -319,6 +319,26 @@
             box-shadow: 0 4px 12px rgba(0,0,0,0.2);
         }
 
+        .symbol-item {
+            position: relative;
+        }
+
+        .delete-symbol-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+            display: none;
+        }
+
+        .symbol-item:hover .delete-symbol-btn {
+            display: block;
+        }
+
         @media print {
             .controls, .stats, header, .print-btn {
                 display: none;
@@ -603,7 +623,7 @@
                 <div class="symbol-item">
                     <div class="symbol-preview">${symbol.svg}</div>
                     <div class="symbol-name">${symbol.name}</div>
-                    <button onclick="removeSymbol(${index})" style="padding: 4px 8px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; margin-top: 5px;">❌ Видалити</button>
+                    <button class="delete-symbol-btn" onclick="removeSymbol(${index})">🗑️</button>
                 </div>
             `).join('');
         }

@@ -201,7 +201,7 @@
 
         .cards-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(355px, 1fr));
             gap: 20px;
             margin-top: 20px;
         }
@@ -211,6 +211,8 @@
             padding: 20px;
             border-radius: 12px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
         }
 
         .card-title {
@@ -222,12 +224,14 @@
         }
 
         .dobble-card {
-            width: 250px;
-            height: 250px;
+            width: 325px;
+            height: 325px;
             border-radius: 50%;
             background: white;
             position: relative;
             margin: 0 auto;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
         }
 
         .symbol-on-card {
@@ -305,7 +309,7 @@
         }
 
         .hidden {
-            display: none;
+            display: none !important; 
         }
 
         .print-btn {
@@ -340,11 +344,33 @@
         }
 
         @media print {
+            body {
+                margin: 0;
+                padding: 0;
+                background: white;
+            }
             .controls, .stats, header, .print-btn {
                 display: none;
             }
             .cards-grid {
-                grid-template-columns: repeat(3, 1fr);
+                grid-template-columns: repeat(2, 1fr);
+                gap: 2px; /* менший проміжок між картками */
+                margin: 0;
+                padding: 0;
+            }
+            .card-wrapper {
+                box-shadow: none;
+                page-break-inside: avoid;
+                padding: 4px;       /* мінімальна рамка навколо кола */
+                margin: 0;
+                page-break-inside: avoid;
+            }
+            .dobble-card {
+                box-shadow: none;
+            }
+
+            .card-title {
+                display: none;
             }
         }
     </style>
@@ -370,11 +396,28 @@
                         <input type="number" id="borderWidth" value="5" min="1" max="10" style="width: 100%; padding: 8px; border: 2px solid var(--color-border); border-radius: 6px; font-size: 16px;">
                     </div>
                 </div>
+
+                <div style="margin-top: 15px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                <div>
+                    <label style="display:block; font-size: 13px;">Великий розмір (px):</label>
+                    <input type="number" id="sizeLarge" value="90" min="20" max="120" style="width:100%; padding:6px; border:2px solid var(--color-border); border-radius:6px;">
+                </div>
+                <div>
+                    <label style="display:block; font-size: 13px;">Середній розмір (px):</label>
+                    <input type="number" id="sizeMedium" value="80" min="20" max="120" style="width:100%; padding:6px; border:2px solid var(--color-border); border-radius:6px;">
+                </div>
+                <div>
+                    <label style="display:block; font-size: 13px;">Малий розмір (px):</label>
+                    <input type="number" id="sizeSmall" value="60" min="20" max="120" style="width:100%; padding:6px; border:2px solid var(--color-border); border-radius:6px;">
+                </div>
+                </div>
+
             </div>
 
             <div class="tab-buttons">
                 <button class="tab-btn active" onclick="switchTab('default')">Набори символів</button>
                 <button class="tab-btn" onclick="switchTab('custom')">Завантажити свої</button>
+                <button class="tab-btn" onclick="switchTab('backs')">Сорочка карток</button>
             </div>
 
             <div id="defaultTab" class="tab-content active">
@@ -433,6 +476,16 @@
                 <div class="btn-group">
                     <button class="btn-primary" onclick="generateCards()">Згенерувати картки</button>
                     <button class="btn-secondary" onclick="addMoreSymbols()">Додати символи автоматично</button>
+                    <button class="btn-secondary" onclick="exportLayoutToCSV()">
+                    ⬇️ Експорт розкладки (CSV)
+                    </button>
+                    <label class="btn-secondary" style="cursor:pointer;">
+                    📂 Імпорт розкладки (CSV)
+                    <input type="file" accept=".csv,text/csv" onchange="importLayoutFromCSV(event)" style="display:none;">
+                    </label>
+                    <button class="btn-secondary" onclick="exportCardsToSVG()">
+                    🧾 Експорт усіх карток як SVG
+                    </button>
                 </div>
             </div>
 
@@ -468,13 +521,69 @@
                         <input type="file" accept="image/*" multiple onchange="handleMultipleUpload(event)" style="display: none;">
                     </label>
                     <button class="btn-primary" onclick="generateCustomCards()">Згенерувати з моїми фото</button>
+                    <button class="btn-secondary" onclick="exportLayoutToCSV()">
+                    ⬇️ Експорт розкладки (CSV)
+                    </button>
+                    <label class="btn-secondary" style="cursor:pointer;">
+                    📂 Імпорт розкладки (CSV)
+                    <input type="file" accept=".csv,text/csv" onchange="importLayoutFromCSV(event)" style="display:none;">
+                    </label>
+                    <button class="btn-secondary" onclick="exportCardsToSVG()">
+                    🧾 Експорт усіх карток як SVG
+                    </button>
                 </div>
             </div>
+            <div id="backsTab" class="tab-content">
+                <div style="background: var(--color-bg-primary); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 10px; font-weight: 500;">🎴 Налаштування сорочки карток:</label>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; font-size: 14px;">Колір фону сорочки:</label>
+                            <input type="color" id="backBgColor" value="#1e293b" style="width: 100%; height: 40px; border: 2px solid var(--color-border); border-radius: 6px; cursor: pointer;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; font-size: 14px;">Колір візерунка / тексту:</label>
+                            <input type="color" id="backPatternColor" value="#facc15" style="width: 100%; height: 40px; border: 2px solid var(--color-border); border-radius: 6px; cursor: pointer;">
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px;">Текст на сорочці (опційно):</label>
+                        <input type="text" id="backText" value="CHEMISTRY DOBBLE" 
+                            style="width: 100%; padding: 8px; border: 2px solid var(--color-border); border-radius: 6px; font-size: 14px;">
+                    </div>
+
+                    <button class="btn-primary" onclick="generateBackCards()">Згенерувати сорочки</button>
+                </div>
+            </div>
+
         </div>
 
         <div id="stats" class="stats hidden"></div>
         <div id="cardsContainer" class="cards-grid"></div>
-        <button class="print-btn hidden" id="printBtn" onclick="window.print()">🖨️ Друкувати</button>
+        <div id="backsContainer" class="cards-grid"></div>
+        <div id="rotationControls" class="hidden"
+     style="position: fixed; left: 50%; bottom: 15px; transform: translateX(-50%);
+            background: var(--color-bg-secondary); padding: 8px 12px; border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center;
+            gap: 10px; z-index: 10000; border: 1px solid var(--color-border);">
+    <button id="rotationCloseBtn"
+            style="background: none; border: none; font-size: 16px; cursor: pointer; margin-right: 4px;">
+        ✖
+    </button>
+    <span style="font-size: 13px; white-space: nowrap;">
+        Обраний символ: <span id="selectedSymbolLabel">немає</span>
+    </span>
+    <label style="font-size: 13px; display: flex; align-items: center; gap: 6px;">
+        Кут:
+        <input type="range" id="rotationSlider" min="-180" max="180" value="0"
+               style="width: 160px;">
+        <span id="rotationValue">0°</span>
+    </label>
+</div>
+
+        <button class="print-btn hidden" id="printBtn" onclick="onPrint()">🖨️ Друкувати</button>
     </div>
 
     <script>
@@ -560,6 +669,37 @@
         let customSymbols = [];
         let activeSets = ['lab'];
 
+        // 3.2. Логіка вибору символу та обертання
+        let selectedSymbolElement = null;
+
+        const rotationSlider = document.getElementById('rotationSlider');
+        const rotationValue = document.getElementById('rotationValue');
+        const rotationControls = document.getElementById('rotationControls');
+        const selectedSymbolLabel = document.getElementById('selectedSymbolLabel');
+
+        if (rotationSlider) {
+            rotationSlider.addEventListener('input', function() {
+                if (!selectedSymbolElement) return;
+                const angle = parseInt(this.value) || 0;
+                const currentTransform = selectedSymbolElement.style.transform || 'translate(-50%, -50%)';
+                // Зберігаємо translate, замінюємо rotate
+                const base = currentTransform.split('rotate(')[0].trim();
+                selectedSymbolElement.style.transform = `${base} rotate(${angle}deg)`;
+                selectedSymbolElement.dataset.rotation = angle;
+                rotationValue.textContent = angle + '°';
+            });
+        }
+
+        function onRotationCloseClick() {
+            rotationControls.classList.add('hidden');
+            selectedSymbolElement = null;
+            selectedSymbolLabel.textContent = 'немає';
+        }
+        if (rotationCloseBtn) {
+            rotationCloseBtn.addEventListener('click', onRotationCloseClick);
+        }
+
+
         function toggleSymbolSet(setName) {
             const checkbox = document.getElementById(`set-${setName}`);
             
@@ -610,10 +750,14 @@
                 document.querySelectorAll('.tab-btn')[0].classList.add('active');
                 document.getElementById('defaultTab').classList.add('active');
                 renderSymbolsPreview();
-            } else {
+            } else if (tab === 'custom') {
                 document.querySelectorAll('.tab-btn')[1].classList.add('active');
                 document.getElementById('customTab').classList.add('active');
                 renderCustomGrid();
+            } else if (tab === 'backs') {
+                document.querySelectorAll('.tab-btn')[2].classList.add('active');
+                document.getElementById('backsTab').classList.add('active');
+                renderBacksPreview();
             }
         }
 
@@ -729,74 +873,105 @@
             }
         }
 
+        const customImagesMap = {}; 
+        // ключ: imageName (без розширення або з ним), значення: dataURL
+
         function handleMultipleUpload(event) {
-            const files = Array.from(event.target.files);
-            
-            files.forEach(file => {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    customSymbols.push({
-                        name: file.name.replace(/\.[^/.]+$/, ""),
-                        image: e.target.result
-                    });
-                    renderCustomGrid();
-                };
-                reader.readAsDataURL(file);
+    const files = Array.from(event.target.files);
+
+    files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const name = file.name.replace(/\.[^/.]+$/, ""); // без розширення
+            const dataUrl = e.target.result;
+
+            customSymbols.push({
+                name: name,
+                image: dataUrl
             });
 
-            setTimeout(() => {
-                alert(`Завантажено ${files.length} зображень!`);
-            }, 500);
-        }
+            customImagesMap[name] = dataUrl;  // запам'ятали по імені
+            renderCustomGrid();
+        };
+        reader.readAsDataURL(file);
+    });
 
+    setTimeout(() => {
+        alert(`Завантажено ${files.length} зображень!`);
+    }, 500);
+}
+
+        // n + 1 = кількість символів на картці
+        // ВИМАГАЄ: n є простим числом (3, 4, 6, 8 → тобто n+1 = 3,4,6,8; для 8 маємо n=7 – ок)
         function generateDobbleCards(symbols, n) {
-            if (symbols.length < n * n + n + 1) return null;
+            const required = n * n + n + 1;
+            if (symbols.length < required) return null;
+
+            // беремо рівно стільки, скільки потрібно
+            const pool = symbols.slice(0, required);
 
             const cards = [];
-            const symbolsToUse = symbols.slice(0, n * n + n + 1);
-            
-            for (let i = 0; i < n; i++) {
-                for (let j = 0; j < n; j++) {
-                    const card = [symbolsToUse[0]];
-                    for (let k = 0; k < n; k++) {
-                        card.push(symbolsToUse[1 + n * k + (i * k + j) % n]);
+
+            // 1) Перша картка: символи 0..n
+            let firstCard = [];
+            for (let i = 0; i <= n; i++) {
+                firstCard.push(pool[i]);
+            }
+            cards.push(firstCard);
+
+            // 2) Наступні n карток, кожна має спільний тільки символ 0 з першою
+            // індекси як у класичному алгоритмі Spot It / Dobble[web:137]
+            for (let j = 1; j <= n; j++) {
+                let card = [pool[0]]; // спільний символ з першою карткою
+                for (let k = 1; k <= n; k++) {
+                    const idx = n + 1 + (j - 1) * n + (k - 1);
+                    card.push(pool[idx]);
+                }
+                cards.push(card);
+            }
+
+            // 3) Решта n * n карток
+            for (let i = 1; i <= n; i++) {
+                for (let j = 1; j <= n; j++) {
+                    let card = [pool[i]]; // спільний символ з карткою i (з кроку 2 та/або 1)
+                    for (let k = 1; k <= n; k++) {
+                        const idx = n + 1 + (k - 1) * n + ((i - 1) * (k - 1) + (j - 1)) % n;
+                        card.push(pool[idx]);
                     }
                     cards.push(card);
                 }
             }
 
-            for (let i = 0; i < n; i++) {
-                const card = [symbolsToUse[0]];
-                for (let k = 0; k < n; k++) {
-                    card.push(symbolsToUse[1 + n * k + i]);
-                }
-                cards.push(card);
-            }
-
-            const lastCard = [symbolsToUse[0]];
-            for (let i = 1; i <= n; i++) {
-                lastCard.push(symbolsToUse[n * n + i]);
-            }
-            cards.push(lastCard);
-
             return cards;
         }
+
 
         function getCardPositions(symbolCount) {
             const positions = [];
             const radius = 85;
 
+            const sizeLargeInput = document.getElementById('sizeLarge');
+            const sizeMediumInput = document.getElementById('sizeMedium');
+            const sizeSmallInput = document.getElementById('sizeSmall');
+
+            const sizeLarge = sizeLargeInput ? parseInt(sizeLargeInput.value) || 55 : 55;
+            const sizeMedium = sizeMediumInput ? parseInt(sizeMediumInput.value) || 48 : 48;
+            const sizeSmall = sizeSmallInput ? parseInt(sizeSmallInput.value) || 42 : 42;
+
+            const CARD_SIZE = 325;
+            const cardRadius = CARD_SIZE / 2;
             if (symbolCount === 8) {
+               
                 // 1 великий в центрі
-                positions.push({ x: 125, y: 125, size: 55, rotation: Math.random() * 360 });
+                positions.push({ x: cardRadius, y: cardRadius, size: sizeLarge, rotation: Math.random() * 360 });
                 
                 // 4 середніх: 12:00, 3:00, 6:00, 9:00
                 const mainAngles = [0, Math.PI/2, Math.PI, Math.PI * 1.5];
                 mainAngles.forEach(angle => {
                     positions.push({
-                        x: 125 + Math.cos(angle - Math.PI/2) * radius,
-                        y: 125 + Math.sin(angle - Math.PI/2) * radius,
-                        size: 48,
+                        x: cardRadius + Math.cos(angle - Math.PI/2) * radius,
+                        y: cardRadius + Math.sin(angle - Math.PI/2) * radius,
+                        size: sizeMedium,
                         rotation: Math.random() * 360
                     });
                 });
@@ -805,56 +980,179 @@
                 const smallAngles = [Math.PI/4, Math.PI * 3/4, Math.PI * 5/4];
                 smallAngles.forEach(angle => {
                     positions.push({
-                        x: 125 + Math.cos(angle - Math.PI/2) * (radius * 0.95),
-                        y: 125 + Math.sin(angle - Math.PI/2) * (radius * 0.95),
-                        size: 42,
+                        x: cardRadius + Math.cos(angle - Math.PI/2) * (radius * 0.95),
+                        y: cardRadius + Math.sin(angle - Math.PI/2) * (radius * 0.95),
+                        size: sizeSmall,
                         rotation: Math.random() * 360
                     });
                 });
             } else if (symbolCount === 7) {
-                // Для 7 символів
-                positions.push({ x: 125, y: 125, size: 52, rotation: Math.random() * 360 });
+                positions.push({ x: cardRadius, y: cardRadius, size: sizeLarge, rotation: Math.random() * 360 });
                 for (let i = 0; i < 6; i++) {
                     const angle = (i * 2 * Math.PI / 6) - Math.PI / 2;
                     positions.push({
-                        x: 125 + Math.cos(angle) * radius,
-                        y: 125 + Math.sin(angle) * radius,
-                        size: 46,
+                        x: cardRadius + Math.cos(angle) * radius,
+                        y: cardRadius + Math.sin(angle) * radius,
+                        size: sizeMedium,
                         rotation: Math.random() * 360
                     });
                 }
             } else if (symbolCount === 6) {
-                // Для 6 символів
-                for (let i = 0; i < 6; i++) {
+                /* for (let i = 0; i < 6; i++) {
                     const angle = (i * 2 * Math.PI / 6) - Math.PI / 2;
                     positions.push({
-                        x: 125 + Math.cos(angle) * 90,
-                        y: 125 + Math.sin(angle) * 90,
-                        size: 50,
+                        x: cardRadius + Math.cos(angle) * 90,
+                        y: cardRadius + Math.sin(angle) * 90,
+                        size: sizeMedium,
                         rotation: Math.random() * 360
                     });
-                }
+                } */ 
+              /* const cardSize = 325;
+        const centerX = cardSize / 2;   // 162.5
+        const centerY = cardSize / 2;
+        const maxRadius = 130;          // трохи менше за радіус картки
+        const minRadius = 25;           // не прямо в центрі
+
+        // Оптимальні базові розміри
+        const sizeLarge = 80;           // 1 велика
+        const sizeMedium = 65;          // 3 середніх
+        const sizeSmall = 50;           // 2 маленькі
+
+        // Порядок: 1 велика, 3 середніх, 2 маленькі
+        const sizes = [
+            sizeLarge,
+            sizeMedium,
+            sizeMedium,
+            sizeMedium,
+            sizeSmall,
+            sizeSmall
+        ];
+
+        function randomPointInCircle() {
+            // рівномірно по площі круга
+            const angle = Math.random() * 2 * Math.PI;
+            const r = Math.sqrt(Math.random());
+            const radius = minRadius + r * (maxRadius - minRadius);
+            return {
+                x: centerX + radius * Math.cos(angle),
+                y: centerY + radius * Math.sin(angle)
+            };
+        }
+
+        function farEnough(pt, existing, minDist) {
+            return existing.every(p => {
+                const dx = p.x - pt.x;
+                const dy = p.y - pt.y;
+                return Math.sqrt(dx * dx + dy * dy) >= minDist;
+            });
+        }
+
+        const placed = [];
+
+        for (let i = 0; i < 6; i++) {
+            let pt;
+            let attempts = 0;
+
+            // Мінімальні дистанції залежно від розміру
+            let baseMinDist;
+            if (i === 0) {
+                // велика – тримаємо її далеко від інших
+                baseMinDist = 90;
+            } else if (i <= 3) {
+                // середні
+                baseMinDist = 75;
+            } else {
+                // маленькі
+                baseMinDist = 60;
+            }
+
+            do {
+                pt = randomPointInCircle();
+                attempts++;
+                if (attempts > 100) break;  // страховка, щоб не зациклитись
+            } while (!farEnough(pt, placed, baseMinDist));
+
+            placed.push(pt);
+
+            positions.push({
+                x: pt.x,
+                y: pt.y,
+                size: sizes[i],
+                rotation: Math.random() * 360
+            });
+        } */ 
+        const cardSize = 325;
+        const centerX = cardSize / 2;   // 162.5
+        const centerY = cardSize / 2;
+        const radius = 115;             // кільце для 5 символів
+
+         const sizeLarge = sizeLargeInput ? parseInt(sizeLargeInput.value) || 80 : 80;
+            const sizeMedium = sizeMediumInput ? parseInt(sizeMediumInput.value) || 62 : 62;
+            const sizeSmall = sizeSmallInput ? parseInt(sizeSmallInput.value) || 50 : 50;
+
+        // 1 велика — в центрі
+        positions.push({
+            x: centerX,
+            y: centerY,
+            size: sizeLarge,
+            rotation: Math.random() * 360
+        });
+
+        // кути для 5 символів по колу, плюс невеликий випадковий «jitter»
+        const baseAngles = [];
+        const countOnRing = 5;
+        const angleStep = (2 * Math.PI) / countOnRing;
+
+        for (let i = 0; i < countOnRing; i++) {
+            baseAngles.push(i * angleStep);
+        }
+
+        // Перемішати порядок, щоб розміри не йшли «по шаблону»
+        baseAngles.sort(() => Math.random() - 0.5); // [web:215]
+
+        // 3 середні + 2 малі
+        const ringSizes = [
+            sizeMedium,
+            sizeMedium,
+            sizeMedium,
+            sizeSmall,
+            sizeSmall
+        ];
+
+        for (let i = 0; i < countOnRing; i++) {
+            // невеликий випадковий зсув кута, щоб не виглядало надто ідеальним
+            const jitter = (Math.random() - 0.5) * (Math.PI / 10); // ±18°
+            const angle = baseAngles[i] + jitter;
+
+            const x = centerX + radius * Math.cos(angle);
+            const y = centerY + radius * Math.sin(angle);
+
+            positions.push({
+                x,
+                y,
+                size: ringSizes[i],
+                rotation: Math.random() * 360
+            });
+        }
             } else if (symbolCount === 4) {
-                // Для 4 символів
                 for (let i = 0; i < 4; i++) {
                     const angle = (i * 2 * Math.PI / 4) - Math.PI / 4;
                     positions.push({
-                        x: 125 + Math.cos(angle) * 75,
-                        y: 125 + Math.sin(angle) * 75,
-                        size: 58,
+                        x: cardRadius + Math.cos(angle) * 75,
+                        y: cardRadius + Math.sin(angle) * 75,
+                        size: sizeLarge,
                         rotation: Math.random() * 360
                     });
                 }
             } else {
-                // Для інших кількостей
-                const baseSize = symbolCount <= 5 ? 54 : symbolCount <= 10 ? 46 : 40;
+                const baseSize = symbolCount <= 5 ? sizeLarge : symbolCount <= 10 ? sizeMedium : sizeSmall;
                 const baseRadius = symbolCount <= 5 ? 80 : 90;
                 
                 for (let i = 0; i < symbolCount; i++) {
                     const angle = (i * 2 * Math.PI / symbolCount) - Math.PI / 2;
                     positions.push({
-                        x: 125 + Math.cos(angle) * baseRadius,
-                        y: 125 + Math.sin(angle) * baseRadius,
+                        x: cardRadius + Math.cos(angle) * baseRadius,
+                        y: cardRadius + Math.sin(angle) * baseRadius,
                         size: baseSize,
                         rotation: Math.random() * 360
                     });
@@ -863,6 +1161,7 @@
 
             return positions;
         }
+
 
         function generateCards() {
             const n = parseInt(document.getElementById('symbolsPerCard').value) - 1;
@@ -955,12 +1254,13 @@
                         img.src = symbol.image;
                         img.alt = symbol.name;
                         symbolDiv.appendChild(img);
+                        symbolDiv.style.width = `${img.width * (pos.size / img.height)}px`;
                     } else {
                         symbolDiv.innerHTML = symbol.svg;
+                         symbolDiv.style.width = `${pos.size}px`;
                     }
                     symbolDiv.style.left = `${pos.x}px`;
                     symbolDiv.style.top = `${pos.y}px`;
-                    symbolDiv.style.width = `${pos.size}px`;
                     symbolDiv.style.height = `${pos.size}px`;
                     symbolDiv.style.transform = `translate(-50%, -50%) rotate(${pos.rotation}deg)`;
 
@@ -974,6 +1274,19 @@
 
                     // Обробник зміни розміру
                     makeResizable(symbolDiv, resizeHandle);
+
+                    // 3.3. Робити символ «обраним» при кліку
+                    symbolDiv.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        selectedSymbolElement = symbolDiv;
+                        rotationControls.classList.remove('hidden');
+                        selectedSymbolLabel.textContent = symbol.name || 'символ';
+                        
+                        // Витягнути поточний кут з data-атрибуту
+                        const currentRotation = parseInt(symbolDiv.dataset.rotation) || 0;
+                        rotationSlider.value = currentRotation;
+                        rotationValue.textContent = currentRotation + '°';
+                    });
 
                     cardDiv.appendChild(symbolDiv);
                 });
@@ -1018,14 +1331,15 @@
                 let newTop = initialTop + deltaY;
 
                 // Обмеження межами картки
-                const radius = 125;
+                const CARD_SIZE = 325;
+                const radius = CARD_SIZE / 2;
                 const maxDistance = radius - parseInt(element.style.width) / 2;
-                const distanceFromCenter = Math.sqrt(Math.pow(newLeft - 125, 2) + Math.pow(newTop - 125, 2));
+                const distanceFromCenter = Math.sqrt(Math.pow(newLeft - radius, 2) + Math.pow(newTop - radius, 2));
                 
                 if (distanceFromCenter > maxDistance) {
-                    const angle = Math.atan2(newTop - 125, newLeft - 125);
-                    newLeft = 125 + Math.cos(angle) * maxDistance;
-                    newTop = 125 + Math.sin(angle) * maxDistance;
+                    const angle = Math.atan2(newTop - radius, newLeft - radius);
+                    newLeft = radius + Math.cos(angle) * maxDistance;
+                    newTop = radius + Math.sin(angle) * maxDistance;
                 }
 
                 element.style.left = `${newLeft}px`;
@@ -1046,7 +1360,7 @@
 
             handle.addEventListener('mousedown', function(e) {
                 isResizing = true;
-                startSize = parseInt(element.style.width);
+                startSize = parseInt(element.style.width); //
                 startX = e.clientX;
                 startY = e.clientY;
                 e.stopPropagation();
@@ -1055,14 +1369,14 @@
 
             document.addEventListener('mousemove', function(e) {
                 if (!isResizing) return;
-
+                const CARD_SIZE = 325;
                 const deltaX = e.clientX - startX;
                 const deltaY = e.clientY - startY;
                 const delta = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
                 const direction = deltaX + deltaY > 0 ? 1 : -1;
                 
                 let newSize = startSize + (delta * direction * 0.5);
-                newSize = Math.max(20, Math.min(100, newSize));
+                newSize = Math.max(20, Math.min(CARD_SIZE, newSize));
 
                 element.style.width = `${newSize}px`;
                 element.style.height = `${newSize}px`;
@@ -1071,6 +1385,14 @@
             document.addEventListener('mouseup', function() {
                 isResizing = false;
             });
+        }
+
+        function onPrint() {
+            if (rotationCloseBtn) {
+                onRotationCloseClick()
+            }
+
+            window.print()
         }
 
         function removeSymbol(index) {
@@ -1087,6 +1409,468 @@
                 renderCustomGrid();
             }
         }
+
+        // сорочка
+        function renderBacksPreview() {
+    const container = document.getElementById('cardsContainer');
+    if (!container) return;
+
+    container.innerHTML = '';
+}
+
+function generateBackCards() {
+    const container = document.getElementById('cardsContainer');
+    container.innerHTML = '';
+
+    const bgColor = document.getElementById('backBgColor').value || '#1e293b';
+    const patternColor = document.getElementById('backPatternColor').value || '#facc15';
+    const text = document.getElementById('backText').value || '';
+
+    // Наприклад, робимо стільки ж сорочок, скільки карток, якщо вони вже згенеровані
+    const frontCards = document.querySelectorAll('#cardsContainer .dobble-card');
+    const count = frontCards.length || 12; // якщо ще не генерували – зробимо 9 штук для друку
+
+    for (let i = 0; i < count; i++) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'card-wrapper';
+
+        const cardDiv = document.createElement('div');
+        cardDiv.className = 'dobble-card';
+        const borderColor = document.getElementById('borderColor')?.value || '#9333ea';
+        const borderWidth = document.getElementById('borderWidth')?.value || 5;
+        cardDiv.style.border = `${borderWidth}px solid ${borderColor}`;
+        cardDiv.style.background = bgColor;
+        cardDiv.style.position = 'relative';
+        cardDiv.style.overflow = 'hidden';
+
+        // Простий візерунок + текст
+        const pattern = document.createElement('div');
+        pattern.style.position = 'absolute';
+        pattern.style.inset = '0';
+        pattern.style.display = 'flex';
+        pattern.style.alignItems = 'center';
+        pattern.style.justifyContent = 'center';
+        pattern.style.color = patternColor;
+        pattern.style.fontWeight = '700';
+        pattern.style.fontSize = '18px';
+        pattern.style.textAlign = 'center';
+        pattern.style.textTransform = 'uppercase';
+        pattern.style.letterSpacing = '2px';
+        pattern.style.rotate = '-20deg';
+        pattern.textContent = text || 'DOBBLE';
+
+        cardDiv.appendChild(pattern);
+        wrapper.appendChild(cardDiv);
+        container.appendChild(wrapper);
+    }
+
+    document.getElementById('printBtn').classList.remove('hidden');
+}
+
+function exportLayoutToCSV() {
+    const rows = [];
+    rows.push(['cardIndex','symbolIndex','imageName','left','top','height', 'width', 'rotation']);
+
+    const cards = document.querySelectorAll('#cardsContainer .card-wrapper');
+
+    cards.forEach((wrapper, cardIdx) => {
+        const cardDiv = wrapper.querySelector('.dobble-card');
+        const symbols = cardDiv.querySelectorAll('.symbol-on-card');
+
+        symbols.forEach((symEl, symIdx) => {
+            const left = parseFloat(symEl.style.left) || 0;
+            const top = parseFloat(symEl.style.top) || 0;
+            const height = parseFloat(symEl.style.height) || 0;
+            const width = parseFloat(symEl.style.width) || 0;
+            const rotation = parseFloat(symEl.dataset.rotation || 0);
+
+            // намагаємось взяти назву/ключ зображення
+            let imageName = '';
+            const img = symEl.querySelector('img');
+            if (img) {
+                // якщо alt вже містить ключ – використовуємо його
+                imageName = img.alt || '';
+            } else {
+                // для SVG можна (опційно) витягнути title як ключ
+                const title = symEl.querySelector('title');
+                imageName = title ? title.textContent : '';
+            }
+
+            rows.push([
+                cardIdx,
+                symIdx,
+                imageName,
+                left.toFixed(2),
+                top.toFixed(2),
+                height.toFixed(2),
+                width.toFixed(2),
+                rotation.toFixed(2)
+            ]);
+        });
+    });
+
+    const csvContent = rows.map(r => r.join(';')).join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'dobble-layout-with-images.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+
+function applyLayoutFromCSV(csvText) {
+    const lines = csvText.trim().split(/\r?\n/); // працює і для Windows, і для Unix [web:263]
+    if (lines.length < 2) {
+        alert('CSV порожній або без даних');
+        return;
+    }
+
+    const header = lines[0].trim().toLowerCase();
+    if (!header.includes('cardindex') || !header.includes('symbolindex')) {
+        alert('Невірний заголовок CSV. Очікується: cardIndex;symbolIndex;left;top;height;width;rotation');
+        return;
+    }
+
+    const dataLines = lines.slice(1);
+    const cards = document.querySelectorAll('#cardsContainer .card-wrapper');
+
+    if (!cards.length) {
+        alert('Немає згенерованих карток. Спочатку згенеруйте картки.');
+        return;
+    }
+
+    let appliedCount = 0;
+
+    dataLines.forEach((line, rowIdx) => {
+        if (!line.trim()) return;
+
+        const parts = line.split(';'); // якщо в CSV коми — зміни тут на ','
+        if (parts.length < 6) {
+            console.warn('Неповний рядок CSV (пропускаю):', rowIdx + 2, line);
+            return;
+        }
+
+        const [cardIndexStr, symbolIndexStr, leftStr, topStr, heightStr, widthStr, rotationStr] = parts;
+
+        const cardIndex = parseInt(cardIndexStr, 10);
+        const symbolIndex = parseInt(symbolIndexStr, 10);
+        const left = parseFloat(leftStr);
+        const top = parseFloat(topStr);
+        const height = parseFloat(heightStr);
+        const width = parseFloat(widthStr);
+        const rotation = parseFloat(rotationStr);
+
+        if (Number.isNaN(cardIndex) || Number.isNaN(symbolIndex)) {
+            console.warn('cardIndex або symbolIndex не число (рядок', rowIdx + 2, '):', line);
+            return;
+        }
+
+        const wrapper = cards[cardIndex];
+        if (!wrapper) {
+            console.warn('Немає картки з cardIndex =', cardIndex);
+            return;
+        }
+
+        const cardDiv = wrapper.querySelector('.dobble-card');
+        if (!cardDiv) {
+            console.warn('Не знайдено .dobble-card у cardIndex =', cardIndex);
+            return;
+        }
+
+        const symbols = cardDiv.querySelectorAll('.symbol-on-card');
+        const el = symbols[symbolIndex];
+        if (!el) {
+            console.warn('Не знайдено символу symbolIndex =', symbolIndex, 'на картці', cardIndex);
+            return;
+        }
+
+        if (!Number.isNaN(left)) el.style.left = left + 'px';
+        if (!Number.isNaN(top)) el.style.top = top + 'px';
+        if (!Number.isNaN(height)) {
+            el.style.height = height + 'px';
+        }
+         if (!Number.isNaN(width)) {
+            el.style.width = width + 'px';
+        }
+        if (!Number.isNaN(rotation)) {
+            el.style.transform = `translate(-50%, -50%) rotate(${rotation}deg)`;
+            el.dataset.rotation = rotation;
+        }
+
+        appliedCount++;
+    });
+
+    alert(`Розкладку з CSV застосовано для ${appliedCount} символів (див. консоль для деталей).`);
+}
+
+
+function importLayoutFromCSV(event) {
+    const file = event.target.files[0];
+    if (!file) {
+        alert('Файл не обрано');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const text = e.target.result;
+        // applyLayoutFromCSV(text);
+        generateCardsFromCSVLayout(text)
+    };
+    reader.onerror = function() {
+        alert('Помилка читання файлу CSV');
+    };
+    reader.readAsText(file); // за замовчуванням UTF-8 [web:268]
+}
+
+function generateCardsFromCSVLayout(csvText) {
+    const lines = csvText.trim().split(/\r?\n/);
+    if (lines.length < 2) {
+        alert('CSV порожній');
+        return;
+    }
+
+    const header = lines[0].trim().toLowerCase();
+    if (!header.includes('cardindex') || !header.includes('symbolindex') || !header.includes('imagename')) {
+        alert('Очікується заголовок: cardIndex;symbolIndex;imageName;left;top;size;rotation');
+        return;
+    }
+
+    const dataLines = lines.slice(1);
+    const cardsMap = new Map();
+
+    // 1) Парсимо CSV у структуру: карта cardIndex → масив символів
+    dataLines.forEach(line => {
+        if (!line.trim()) return;
+        const [cardIndexStr, symbolIndexStr, imageName, leftStr, topStr, heightStr, widthStr, rotationStr] = line.split(';');
+
+        const cardIndex = parseInt(cardIndexStr, 10);
+        const symbolIndex = parseInt(symbolIndexStr, 10);
+
+        if (Number.isNaN(cardIndex) || Number.isNaN(symbolIndex)) return;
+
+        const left = parseFloat(leftStr);
+        const top = parseFloat(topStr);
+        const height = parseFloat(heightStr);
+        const width = parseFloat(widthStr);
+        const rotation = parseFloat(rotationStr);
+
+        if (!cardsMap.has(cardIndex)) {
+            cardsMap.set(cardIndex, []);
+        }
+
+        cardsMap.get(cardIndex).push({
+            symbolIndex,
+            imageName,
+            left,
+            top,
+            height,
+            width,
+            rotation
+        });
+    });
+
+    // 2) Очищаємо контейнер і створюємо тільки ці картки
+    const container = document.getElementById('cardsContainer');
+    container.innerHTML = '';
+
+    const borderColor = document.getElementById('borderColor')?.value || '#9333ea';
+    const borderWidth = document.getElementById('borderWidth')?.value || 5;
+
+    const sortedCardIndices = Array.from(cardsMap.keys()).sort((a, b) => a - b);
+
+    sortedCardIndices.forEach((cardIndex, idx) => {
+        const symbolsData = cardsMap.get(cardIndex);
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'card-wrapper';
+
+        const cardDiv = document.createElement('div');
+        cardDiv.className = 'dobble-card';
+        cardDiv.style.border = `${borderWidth}px solid ${borderColor}`;
+        cardDiv.style.position = 'relative';
+
+        // можна додати напис зверху, якщо хочеш
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = `Картка ${cardIndex}`;
+        wrapper.appendChild(title);
+
+        symbolsData.forEach(sym => {
+            const symbolDiv = document.createElement('div');
+            symbolDiv.className = 'symbol-on-card';
+            symbolDiv.dataset.rotation = sym.rotation;
+
+            const img = document.createElement('img');
+            const key = sym.imageName.replace(/\.[^/.]+$/, ""); // якщо в CSV з розширенням
+            const dataUrl = customImagesMap[key];
+
+            if (!dataUrl) {
+                console.warn('Немає зображення для', sym.imageName);
+                return;
+            }
+
+            img.src = dataUrl;
+            img.alt = key;
+            symbolDiv.appendChild(img);
+
+            symbolDiv.style.left = sym.left + 'px';
+            symbolDiv.style.top = sym.top + 'px';
+            symbolDiv.style.width = sym.width + 'px'; // 
+            symbolDiv.style.height = sym.height + 'px';
+            symbolDiv.style.transform = `translate(-50%, -50%) rotate(${sym.rotation}deg)`;
+
+            const resizeHandle = document.createElement('div');
+            resizeHandle.className = 'resize-handle';
+            symbolDiv.appendChild(resizeHandle);
+
+            makeDraggable(symbolDiv, cardDiv);
+            makeResizable(symbolDiv, resizeHandle);
+
+            // 3.3. Робити символ «обраним» при кліку
+            symbolDiv.addEventListener('click', function(e) {
+                e.stopPropagation();
+                selectedSymbolElement = symbolDiv;
+                rotationControls.classList.remove('hidden');
+                selectedSymbolLabel.textContent = key || 'символ';
+                
+                // Витягнути поточний кут з data-атрибуту
+                const currentRotation = parseInt(symbolDiv.dataset.rotation) || 0;
+                rotationSlider.value = currentRotation;
+                rotationValue.textContent = currentRotation + '°';
+            });
+
+            cardDiv.appendChild(symbolDiv);
+        });
+
+        wrapper.appendChild(cardDiv);
+        container.appendChild(wrapper);
+    });
+
+    document.getElementById('printBtn').classList.remove('hidden');
+}
+
+function exportCardsToSVG() {
+    const cardSize = 325; // розмір картки у px (діаметр)
+    const cards = document.querySelectorAll('#cardsContainer .card-wrapper');
+    if (!cards.length) {
+        alert('Немає згенерованих карток для експорту');
+        return;
+    }
+
+    const borderColor = document.getElementById('borderColor')?.value || '#9333ea';
+    const borderWidth = parseFloat(document.getElementById('borderWidth')?.value || 5);
+
+    // Розкладемо картки по сітці 3 в ряд
+    const perRow = 3;
+    const gap = 20; // проміжок між картками
+    const totalRows = Math.ceil(cards.length / perRow);
+
+    const svgWidth = perRow * cardSize + (perRow - 1) * gap;
+    const svgHeight = totalRows * cardSize + (totalRows - 1) * gap;
+
+    let svgContent = '';
+
+    cards.forEach((wrapper, index) => {
+        const row = Math.floor(index / perRow);
+        const col = index % perRow;
+
+        const offsetX = col * (cardSize + gap);
+        const offsetY = row * (cardSize + gap);
+
+        const cardGroupId = `card-${index + 1}`;
+        const center = cardSize / 2;
+
+        // Фон + рамка картки
+        let cardSvg = `
+        <g id="${cardGroupId}" transform="translate(${offsetX}, ${offsetY})">
+            <circle cx="${center}" cy="${center}" r="${(cardSize - borderWidth) / 2}"
+                    fill="#ffffff" stroke="${borderColor}" stroke-width="${borderWidth}"/>`;
+
+        const cardDiv = wrapper.querySelector('.dobble-card');
+        const symbols = cardDiv.querySelectorAll('.symbol-on-card');
+
+       symbols.forEach((symEl, symIdx) => {
+    const left = parseFloat(symEl.style.left) || center;
+    const top = parseFloat(symEl.style.top) || center;
+    const boxSize = parseFloat(symEl.style.width) || 50; // розмір «клітинки» під символ
+    const rotation = parseFloat(symEl.dataset.rotation || 0);
+
+    const boxHalf = boxSize / 2;
+    const x = left - boxHalf;
+    const y = top - boxHalf;
+
+    const localX = x - (cardSize / 2 - center);
+    const localY = y - (cardSize / 2 - center);
+
+    const img = symEl.querySelector('img');
+    const svgInner = symEl.querySelector('svg');
+
+    if (img) {
+        // реальні розміри картинки
+        const naturalW = img.naturalWidth || boxSize;
+        const naturalH = img.naturalHeight || boxSize;
+        const imgRatio = naturalW / naturalH;
+
+        let drawW, drawH;
+        if (imgRatio >= 1) {
+            // ширша, ніж висока: вписуємо по ширині boxSize
+            drawW = boxSize;
+            drawH = boxSize / imgRatio;
+        } else {
+            // вища: вписуємо по висоті boxSize
+            drawH = boxSize;
+            drawW = boxSize * imgRatio;
+        }
+
+        const drawHalfW = drawW / 2;
+        const drawHalfH = drawH / 2;
+
+        cardSvg += `
+        <g transform="translate(${localX + boxHalf}, ${localY + boxHalf}) rotate(${rotation}) translate(${-drawHalfW}, ${-drawHalfH})">
+            <image href="${img.src}"
+                   x="0" y="0"
+                   width="${drawW}" height="${drawH}"
+                   preserveAspectRatio="xMidYMid meet" />
+        </g>`;
+    } else if (svgInner) {
+        const innerSvg = new XMLSerializer().serializeToString(svgInner);
+        cardSvg += `
+        <g transform="translate(${localX + boxHalf}, ${localY + boxHalf}) rotate(${rotation}) translate(${-boxHalf}, ${-boxHalf})">
+            ${innerSvg}
+        </g>`;
+    }
+});
+
+        cardSvg += '\n        </g>\n';
+        svgContent += cardSvg;
+    });
+
+    const fullSvg = `
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="${svgWidth}" height="${svgHeight}"
+     viewBox="0 0 ${svgWidth} ${svgHeight}">
+    ${svgContent}
+</svg>`.trim();
+
+    const blob = new Blob([fullSvg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'dobble-cards.svg';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
 
         renderSymbolsPreview();
     </script>
